@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>批判的読解トレーニング｜livedoor トピックニュース・マクロ構造学習</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans JP & Noto Serif JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Serif+JP:wght@500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', 'sans-serif'],
+            serif: ['"Noto Serif JP"', 'serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0f5ff',
+              100: '#e0eaff',
+              500: '#3b66f5',
+              600: '#254ed8',
+              700: '#1d3eb0',
+              900: '#15276b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- トップナビゲーションバー -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center font-bold shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">批判的読解・構造転移トレーナー</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">livedoor トピックニュース形式 × マクロルール（選択・一般化・構成）訓練</p>
+        </div>
+      </div>
+
+      <!-- アクションボタン群 -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- 進捗バッジ -->
+        <div class="hidden md:flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600">
+          <span>完了進捗:</span>
+          <span id="progressText" class="font-bold text-brand-600">0 / 4 記事</span>
+        </div>
+
+        <button id="openAddModalBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition shadow-sm">
+          <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          <span>コーパス追加</span>
+        </button>
+
+        <button id="exportBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 text-white hover:bg-slate-700 transition shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+          </svg>
+          <span class="hidden sm:inline">学習記録を出力</span>
+          <span class="sm:hidden">出力</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 記事セレクターバー -->
+  <div class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 w-full sm:w-auto" id="articleTabs">
+        <!-- JSで動的に記事タブを生成 -->
+      </div>
+      <div class="flex items-center gap-2 text-xs text-slate-500">
+        <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span>トピックニュース（コーパス形式）</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- メインコンテンツ（2カラム構成：左＝文章と要約の交互リーダー / 右＝訓練ワークスペース） -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- 左ペイン：文章と要約の交互表示リーダー (7カラム) -->
+      <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+        <!-- リーダーコントロールヘッダー -->
+        <div class="bg-slate-50 border-b border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+          <!-- 交互切替コントロール -->
+          <div class="flex items-center gap-1.5 bg-slate-200/80 p-1 rounded-xl">
+            <button id="modeArticleBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-brand-700 shadow-sm">
+              1. 原文（記事）
+            </button>
+            <button id="modeSummaryBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900">
+              2. 要約例
+            </button>
+            <button id="modeSplitBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900">
+              並列比較
+            </button>
+          </div>
+
+          <!-- ワンクリック交互トグルボタン -->
+          <button id="quickAlternateBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-brand-600 text-white hover:bg-brand-700 active:scale-95 transition shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+            </svg>
+            <span>交互切替 (文章 ⇔ 要約)</span>
+          </button>
+        </div>
+
+        <!-- コーパスメタデータ表示（livedoor形式: URL・日時・カテゴリ） -->
+        <div class="px-6 pt-5 pb-3 border-b border-slate-100 bg-white">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 mb-2 font-mono">
+            <span id="articleUrl" class="truncate max-w-md">http://news.livedoor.com/article/detail/0000001/</span>
+            <span id="articleDate">2026-11-15T09:30:00+0900</span>
+          </div>
+          <div class="flex items-center gap-2 mb-2">
+            <span class="px-2 py-0.5 rounded bg-brand-50 text-brand-700 text-xs font-bold border border-brand-100">トピックニュース</span>
+            <span id="articleTag" class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-xs font-medium">社会・調査</span>
+          </div>
+          <h2 id="articleTitle" class="text-xl sm:text-2xl font-serif font-bold text-slate-900 leading-snug">
+            記事タイトルがここに表示されます
+          </h2>
+        </div>
+
+        <!-- 記事本文・要約の交互表示エリア -->
+        <div class="p-6 space-y-6 flex-1">
+          
+          <!-- 原文（記事本文）コンテナ -->
+          <div id="articleContainer" class="transition-all duration-200">
+            <div class="flex items-center justify-between mb-3">
+              <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
+                <span class="w-2 h-2 rounded-full bg-slate-700"></span>
+                原文（トピックニュース本文）
+              </span>
+              <span id="articleCharCount" class="text-xs text-slate-400">0文字</span>
+            </div>
+            <div id="articleBody" class="text-slate-700 text-sm sm:text-base leading-relaxed space-y-4 font-normal bg-slate-50/70 p-5 rounded-xl border border-slate-200/80">
+              <!-- 本文段落がここに入る -->
+            </div>
+          </div>
+
+          <!-- 要約例コンテナ -->
+          <div id="summaryContainer" class="hidden transition-all duration-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-700">
+                <span class="w-2 h-2 rounded-full bg-brand-600"></span>
+                要約例（ざっくり言うと・マクロ圧縮）
+              </span>
+
+              <!-- 模範要約 vs 欠陥要約（比較用）の切り替えスイッチ -->
+              <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
+                <button id="goodSummaryTab" type="button" class="px-2.5 py-1 rounded text-xs font-bold bg-emerald-600 text-white shadow-sm transition">
+                  模範要約（適切な構造）
+                </button>
+                <button id="flawedSummaryTab" type="button" class="px-2.5 py-1 rounded text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                  欠陥要約（バイアス・飛躍あり）
+                </button>
+              </div>
+            </div>
+
+            <!-- 要約テキストカード -->
+            <div id="summaryCard" class="p-5 rounded-xl border-2 border-emerald-200 bg-emerald-50/50 text-slate-800 space-y-3">
+              <div class="flex items-center justify-between">
+                <span id="summaryBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                  ✓ 適切な選択・一般化・構成による要約
+                </span>
+                <span id="summaryCharCount" class="text-xs text-slate-500">0文字</span>
+              </div>
+              <div id="summaryBody" class="text-sm sm:text-base leading-relaxed font-medium text-slate-900">
+                <!-- 要約テキスト -->
+              </div>
+              <!-- 欠陥要約選択時の解説ヒント（トグル可能） -->
+              <div id="flawedHintBox" class="hidden pt-3 border-t border-amber-200/80 text-xs text-amber-900 bg-amber-100/60 p-3 rounded-lg">
+                <p class="font-bold mb-1">💡 観察のポイント（原文と交互に見比べて確認しよう）：</p>
+                <p id="flawedHintText"></p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- リーダー下部ナビゲーション -->
+        <div class="bg-slate-50 border-t border-slate-200 px-6 py-3.5 flex items-center justify-between text-xs text-slate-500">
+          <span>ヒント: 「交互切替」ボタンで原文のどの部分が要約で残され・削られたか確認しましょう</span>
+          <button id="bottomToggleBtn" type="button" class="font-bold text-brand-600 hover:text-brand-800 underline underline-offset-2 shrink-0 ml-2">
+            要約へ切り替え →
+          </button>
+        </div>
+      </section>
+
+      <!-- 右ペイン：批判的読解・訓練ワークスペース (5カラム) -->
+      <section class="lg:col-span-5 space-y-5">
+
+        <!-- ステップ1：van Dijk マクロルール検証チェック -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-brand-100 text-brand-700 flex items-center justify-center text-xs font-bold">1</span>
+              <span>マクロルールの確認（文章 ⇔ 要約）</span>
+            </h3>
+            <span class="text-xs text-slate-400">van Dijk モデル</span>
+          </div>
+          <p class="text-xs text-slate-600 mb-4 leading-relaxed">
+            文章と要約を交互に見比べ、以下の3つの操作が適切に行われているかチェックしてください。
+          </p>
+
+          <div class="space-y-3">
+            <!-- 選択 (Selection) -->
+            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+              <input type="checkbox" id="checkSelection" class="mt-0.5 w-4 h-4 text-brand-600 rounded border-slate-300 focus:ring-brand-500" />
+              <div class="text-xs space-y-1">
+                <div class="font-bold text-slate-800">① 選択（Selection / Deletion）</div>
+                <p class="text-slate-600">重要な条件・制約・デメリットが不当に削除されず残っているか？</p>
+              </div>
+            </label>
+
+            <!-- 一般化 (Generalization) -->
+            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+              <input type="checkbox" id="checkGeneralization" class="mt-0.5 w-4 h-4 text-brand-600 rounded border-slate-300 focus:ring-brand-500" />
+              <div class="text-xs space-y-1">
+                <div class="font-bold text-slate-800">② 一般化（Generalization）</div>
+                <p class="text-slate-600">一部の事例や偏った調査対象が「全体・全員」へ過度に一般化されていないか？</p>
+              </div>
+            </label>
+
+            <!-- 構成 (Construction) -->
+            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+              <input type="checkbox" id="checkConstruction" class="mt-0.5 w-4 h-4 text-brand-600 rounded border-slate-300 focus:ring-brand-500" />
+              <div class="text-xs space-y-1">
+                <div class="font-bold text-slate-800">③ 構成（Construction）</div>
+                <p class="text-slate-600">単なる相関関係や事実の羅列から、根拠のない因果関係・結論が捏造されていないか？</p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- ステップ2：構造抽出＆リアルタイム因果図解ビルダー -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-brand-100 text-brand-700 flex items-center justify-center text-xs font-bold">2</span>
+              <span>構造抽出と図解化（因果・前提の整理）</span>
+            </h3>
+          </div>
+
+          <div class="space-y-3 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">要因・行動 (A)</label>
+                <input id="inputFactorA" type="text" placeholder="例：朝型勤務の実践" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">結果・主張 (B)</label>
+                <input id="inputResultB" type="text" placeholder="例：集中力が高い(72%)" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-bold text-amber-800 mb-1">隠れた要因・前提の偏り (交絡因子 C)</label>
+              <input id="inputHiddenC" type="text" placeholder="例：睡眠7時間以上・自己管理能力が高い層に偏り" class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-amber-50/40 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none" />
+            </div>
+
+            <div>
+              <label class="block font-bold text-rose-800 mb-1">見落とされたリスク・制約条件</label>
+              <input id="inputRisk" type="text" placeholder="例：夕方の疲労増、連絡時間のズレ" class="w-full px-3 py-2 rounded-lg border border-rose-200 bg-rose-50/40 focus:border-rose-500 focus:ring-1 focus:ring-rose-500 outline-none" />
+            </div>
+          </div>
+
+          <!-- リアルタイム構造図プレビュー -->
+          <div class="mt-4 p-4 rounded-xl bg-slate-900 text-slate-100 text-xs">
+            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-3 flex items-center justify-between">
+              <span>自動生成：論理構造ダイアグラム</span>
+              <span class="text-brand-400">Live Preview</span>
+            </div>
+
+            <div class="space-y-3">
+              <!-- 見かけの因果矢印 -->
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex-1 bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-center">
+                  <div class="text-[10px] text-slate-400 mb-0.5">要因・行動 (A)</div>
+                  <div id="diagA" class="font-bold text-white truncate">（未入力）</div>
+                </div>
+                <div class="flex flex-col items-center shrink-0 px-1">
+                  <span class="text-[10px] text-amber-400 font-bold">因果？</span>
+                  <span class="text-slate-400 font-mono">──▶</span>
+                </div>
+                <div class="flex-1 bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-center">
+                  <div class="text-[10px] text-slate-400 mb-0.5">結果・主張 (B)</div>
+                  <div id="diagB" class="font-bold text-white truncate">（未入力）</div>
+                </div>
+              </div>
+
+              <!-- 隠れた要因Cからの矢印 -->
+              <div class="relative pt-2">
+                <div class="flex justify-around text-amber-400 text-[11px] font-mono -mb-1">
+                  <span>▲ 影響</span>
+                  <span>▲ 影響</span>
+                </div>
+                <div class="bg-amber-950/60 border border-amber-500/40 rounded-lg p-2.5 text-center">
+                  <div class="text-[10px] text-amber-300 font-bold mb-0.5">隠れた共通要因・前提の偏り (C)</div>
+                  <div id="diagC" class="text-amber-100 font-medium">（未入力）</div>
+                </div>
+              </div>
+
+              <!-- 見落とされたリスク -->
+              <div class="bg-rose-950/50 border border-rose-500/40 rounded-lg p-2 text-center">
+                <span class="text-[10px] text-rose-300 font-bold">見落とされたリスク・反証：</span>
+                <span id="diagRisk" class="text-rose-100">（未入力）</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ステップ3：日常生活への適用と仮説検証 -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-brand-100 text-brand-700 flex items-center justify-center text-xs font-bold">3</span>
+              <span>日常生活への適用・仮説検証</span>
+            </h3>
+          </div>
+
+          <div class="space-y-3 text-xs">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">
+                ① 日常生活での類似事例（構造の転移）
+              </label>
+              <textarea id="inputAnalogy" rows="2" placeholder="この構造（A→Bに見えるが実はCが影響している等）が当てはまる身近な広告・SNS・健康法・学習法の例を書いてください..." class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none resize-none"></textarea>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">
+                ② どうすれば真偽を検証できるか？（仮説検証の方法）
+              </label>
+              <textarea id="inputVerification" rows="2" placeholder="例：条件を揃えた比較グループ（対照群）を作る、他の要因を統制してデータを比べる..." class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none resize-none"></textarea>
+            </div>
+
+            <!-- 模範解答・フィードバック表示トグル & 完了ボタン -->
+            <div class="pt-2 flex flex-wrap items-center justify-between gap-2">
+              <button id="toggleModelAnswerBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                模範構造・解答例を確認する
+              </button>
+
+              <button id="markCompleteBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm">
+                ✓ この記事の訓練を完了にする
+              </button>
+            </div>
+
+            <!-- 模範解答パネル（初期非表示） -->
+            <div id="modelAnswerPanel" class="hidden mt-3 p-4 rounded-xl bg-brand-50 border border-brand-200 text-xs space-y-2.5 text-slate-800">
+              <div class="font-bold text-brand-800 flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>構造抽出と仮説検証の模範例</span>
+              </div>
+              <div class="space-y-1.5 leading-relaxed">
+                <p><span class="font-bold text-slate-700">・構造（A→B と 隠れたC）：</span><span id="modelStructureText"></span></p>
+                <p><span class="font-bold text-slate-700">・日常への適用例：</span><span id="modelAnalogyText"></span></p>
+                <p><span class="font-bold text-slate-700">・仮説検証のポイント：</span><span id="modelVerifyText"></span></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- コーパス追加モーダル（livedoorニュースコーパス等の貼り付け用） -->
+  <div id="addCorpusModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">livedoor ニュースコーパス記事の追加</h3>
+          <p class="text-xs text-slate-500">コーパスのテキストファイル内容（URL・日時・タイトル・本文）と要約を貼り付けて追加できます</p>
+        </div>
+        <button id="closeAddModalBtn" type="button" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="addCorpusForm" class="p-6 space-y-4 overflow-y-auto text-xs sm:text-sm">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">
+            コーパス原文（1行目:URL / 2行目:日時 / 3行目:タイトル / 4行目以降:本文）
+          </label>
+          <textarea id="rawCorpusInput" rows="7" required placeholder="http://news.livedoor.com/article/detail/1234567/&#10;2026-11-20T12:00:00+0900&#10;ここに記事のタイトルを入力&#10;ここに記事の本文を貼り付けます..." class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none"></textarea>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">模範要約（適切な選択・一般化・構成）</label>
+          <textarea id="newGoodSummary" rows="3" required placeholder="記事の前提条件やデメリットも含めた客観的な要約を入力してください..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none"></textarea>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">比較用：欠陥要約（任意・空欄可）</label>
+          <textarea id="newFlawedSummary" rows="2" placeholder="条件を削除したり因果を飛躍させたりした比較用の要約があれば入力..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+          <button type="button" id="cancelAddModalBtn" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">
+            キャンセル
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-brand-600 text-white hover:bg-brand-700 shadow-sm">
+            教材に追加する
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- トースト通知（alert代替） -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-16 opacity-0 transition-all duration-300 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toastMessage">保存しました</span>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. livedoor トピックニュース風サンプルデータ
+    // ==========================================
+    const DEFAULT_ARTICLES = [
+      {
+        id: "topic-01",
+        url: "http://news.livedoor.com/article/detail/9841201/",
+        date: "2026-11-12T08:45:00+0900",
+        tag: "働き方・調査",
+        title: "「朝型勤務」で集中力が大幅アップ？ 調査で72%が実感も専門家が指摘する“意外な落とし穴”",
+        body: [
+          "近年、都市部のIT企業を中心に「朝型勤務（午前7時〜9時の間に業務を開始する制度）」を導入する動きが広がっている。民間調査機関が全国のビジネスパーソン1,200人を対象に行ったアンケートによると、朝型勤務を実践している人の72%が「仕事の集中力が高い」と回答したのに対し、通常勤務（午前9時以降に出社）の人では48%にとどまった。",
+          "この結果を受け、同調査機関の担当者は「早朝の静かな時間帯に業務を行うことが、集中力の向上に大きく寄与している」と分析しており、企業の生産性向上策として導入を推奨している。",
+          "一方で、同調査のデータ詳細を見ると、朝型勤務者の多くは「睡眠時間を7時間以上確保している」「もともと自己管理能力が高く、昇進意欲が強い層」に大きく偏っていたことも明らかになっている。また、朝型勤務を導入した企業の一部では、夕方以降の疲労感の増加や、取引先との連絡時間のズレによる業務効率の低下を訴える声も上がっている。"
+        ],
+        goodSummary: "調査では朝型勤務者の72%が「集中力が高い」と回答し通常勤務（48%）を上回ったが、回答者にはもともと睡眠時間が長く自己管理能力が高い層が多いという偏りがある。早朝勤務自体の効果とは断定できず、夕方以降の疲労増や連絡時間のズレといった課題も報告されている。",
+        flawedSummary: "全国1,200人を対象とした調査で、朝型勤務の実践者の72%が「仕事の集中力が高い」と回答し、通常勤務（48%）を大きく上回った。早朝の静かな時間帯に働くことで集中力が劇的に向上することが証明されており、企業の生産性を高める確実な手法と言える。",
+        flawedHint: "【選択の失敗】「睡眠時間や自己管理能力の偏り」「夕方の疲労・連絡のズレ」という重要条件が削除されています。【構成の飛躍】単なる相関関係を「集中力が向上することが証明された」と因果関係にすり替えています。",
+        modelAnswer: {
+          structure: "A（朝型勤務）→ B（集中力が高い）に見えるが、実際には C（十分な睡眠・高い自己管理能力）がAとBの両方に影響している交絡関係。さらに夕方の疲労というリスクがある。",
+          analogy: "「タブレットでノートをとる学生は成績が高い（A→B）」という主張。もともと学習意欲が高い学生（C）がタブレットを選んでいる可能性があり、通知による集中低下のリスクもある。",
+          verify: "もともと睡眠時間や自己管理能力が同程度の社員をランダムに2群に分け、一方にだけ朝型勤務を一定期間行わせて集中力の変化を比較する。"
+        }
+      },
+      {
+        id: "topic-02",
+        url: "http://news.livedoor.com/article/detail/9841588/",
+        date: "2026-11-14T12:15:00+0900",
+        tag: "教育・テクノロジー",
+        title: "学習アプリの毎日利用で英語スコアが平均120点上昇？ 教育ベンチャー発表データの読み解き方",
+        body: [
+          "スマートフォン向け英語学習アプリを提供するA社は14日、同アプリを「毎日30分以上利用したユーザー」のTOEICスコアが、半年間で平均120点上昇したとする調査結果を発表した。同社は「AIによる個別最適化カリキュラムが短期間でのスコアアップを実現した」とアピールしている。",
+          "しかし、この調査の対象となったのは、半年間一度も休まずにアプリを継続利用し、かつ調査アンケートに自主的にスコアを報告したユーザー（全登録者のうち約6%）のみであった。",
+          "残りの94%の途中離脱者や未回答者のデータは集計に含まれておらず、さらに継続利用者の多くが「アプリ以外にオンライン英会話や参考書での学習も併用していた」ことも注記に小さく記載されている。"
+        ],
+        goodSummary: "A社は英語学習アプリの毎日利用者でTOEICスコアが平均120点上昇したと発表したが、集計対象は全登録者の6%にあたる継続・自主報告者のみであり、途中離脱者のデータは含まれていない。また併用学習の影響も除外されておらず、アプリ単独の効果とは言えない。",
+        flawedSummary: "A社の英語学習アプリを毎日30分利用することで、TOEICスコアが半年間で平均120点も上昇することが明らかになった。AIによる個別最適化カリキュラムを採用しているため、誰でも短期間で確実に英語力を伸ばすことができる。",
+        flawedHint: "【一般化の失敗】全登録者のわずか6%（生存者バイアス）のデータを「誰でも確実に伸びる」と過度に一般化しています。【選択の失敗】他の学習法との併用という前提条件を削除しています。",
+        modelAnswer: {
+          structure: "A（アプリ利用）→ B（スコア120点増）に見えるが、対象が継続できた上位6%に限定され（生存者バイアス）、C（他の学習の併用・高い学習意欲）の影響が混在している。",
+          analogy: "「このジムに通った人の9割が10kg減量に成功！」という広告。途中で挫折して退会した人や、食事制限を併用していた人のデータが除外されているケース。",
+          verify: "登録者全員（離脱者も含む）のスコア推移を追跡するか、他の教材を使わない条件でアプリ利用群と非利用群のスコア伸び幅を比較する。"
+        }
+      },
+      {
+        id: "topic-03",
+        url: "http://news.livedoor.com/article/detail/9842019/",
+        date: "2026-11-18T17:20:00+0900",
+        tag: "地域・政策",
+        title: "駅前の放置自転車が40%激減！ 自治体Bの駐輪場新設プロジェクトに見る「光と影」",
+        body: [
+          "都市部における自転車通勤者の増加に伴い、自治体Bは昨年春、主要駅前に大型駐輪場を3箇所新設した。市の発表によると、新設から1年で駅周辺の放置自転車（違法駐輪）は前年度比で40%減少し、歩行者からの苦情件数も大幅に減ったという。",
+          "担当部署は「駅前の景観と安全性が大きく向上し、街全体の活性化につながった」と成果を強調している。",
+          "その一方で、駐輪場の利用料金を周辺相場より高く設定したことや、駅前ロータリーの動線を変更した影響で、駅に隣接する商店街の歩行者通行量は前年度比で5%減少した。商店街の組合からは「自転車利用者が駅ビルに直接流れるようになり、地元店舗への立ち寄りが減った」と懸念の声も出ている。"
+        ],
+        goodSummary: "自治体Bの駅前駐輪場新設により、放置自転車は前年度比40%減少し駅前の安全性は向上した。しかし、高い料金設定や動線変更の影響で隣接する商店街の歩行者数は5%減少しており、地域経済全体への効果については賛否が分かれている。",
+        flawedSummary: "自治体Bが駅前に駐輪場を3箇所新設した結果、放置自転車が40%も激減し、駅前の景観と安全性が大きく向上した。利便性が高まったことで駅周辺への人の流れが増え、隣接する商店街や地域経済の活性化にも大きなプラス効果をもたらしている。",
+        flawedHint: "【構成の捏造（ハルシネーション）】原文には「商店街の歩行者数は5%減少した」と書かれているにもかかわらず、要約では「商店街の活性化にもプラス効果」と真逆の事実を捏造しています。",
+        modelAnswer: {
+          structure: "A（駐輪場新設）→ B1（放置自転車40%減・安全向上）は達成されたが、B2（商店街の通行量5%減）という負の側面も同時に発生しており、「地域全体の活性化」とは単純に結論づけられない。",
+          analogy: "「深夜営業の廃止で人件費が削減でき、店舗の利益率が改善した」という報告だが、実際には売上の減少や顧客離れが起きているケース。",
+          verify: "駐輪場新設前後の商店街の売上データや来街者の回遊ルートを調査し、プラス面とマイナス面の双方を定量評価する。"
+        }
+      },
+      {
+        id: "topic-04",
+        url: "http://news.livedoor.com/article/detail/9842655/",
+        date: "2026-11-22T10:10:00+0900",
+        tag: "健康・ライフスタイル",
+        title: "「1日5分の深呼吸」でストレスホルモンが減少？ 企業のメンタルヘルス対策に賛否",
+        body: [
+          "従業員のメンタルヘルス不調が社会課題となる中、業務の合間に「1日5分の深呼吸プログラム」を取り入れる企業が増えている。ある健康機器メーカーが社員50名を対象に行った社内実験では、2週間のプログラム実施後、参加者の唾液中のストレス指標（コルチゾール値）が平均15%低下した。",
+          "同社は「わずか5分の深呼吸だけで、職場のストレスを根本から解消できることが科学的に裏付けられた」とプレスリリースで報告している。",
+          "ただし、この実験では深呼吸を行わない比較グループ（対照群）が設けられておらず、実施期間の2週間がちょうど繁忙期を終えた直後の落ち着いた時期と重なっていた。専門家からは「業務量の減少による自然な回復の影響を切り分けられていない」との指摘が出ている。"
+        ],
+        goodSummary: "社員50名を対象とした2週間の「1日5分の深呼吸」実験でストレス指標が平均15%低下したが、比較用の対照群がなく、実施時期も繁忙期明けと重なっていた。そのため、深呼吸自体の効果か業務量減少による自然な回復かは区別できていない。",
+        flawedSummary: "社員50名を対象とした実験により、1日5分の深呼吸を2週間続けるだけでストレス指標が平均15%低下することが科学的に証明された。特別な道具も不要で、職場のメンタルヘルス不調を根本から解消する有効な対策と言える。",
+        flawedHint: "【選択の失敗】「対照群（比較グループ）がないこと」「繁忙期明けで業務量が減っていたこと」という実験の重大な欠陥がすべて削除されています。",
+        modelAnswer: {
+          structure: "A（1日5分の深呼吸）→ B（ストレス指標15%減）に見えるが、対照群がなく、C（繁忙期明けによる業務量減少・時間経過による自然回復）の影響が排除できていない。",
+          analogy: "「風邪をひいた日に新しいサプリを飲んだら3日で治った。だからこのサプリは効く！」という体験談（時間経過による自然治癒との混同）。",
+          verify: "同じ部署の社員をランダムに「深呼吸をする群」と「通常通り休憩する群（対照群）」に分け、同じ業務負荷の期間でストレス指標の変化を比較する。"
+        }
+      }
+    ];
+
+    // ==========================================
+    // 2. アプリケーション状態管理
+    // ==========================================
+    const STORAGE_KEY_ARTICLES = "cr_trainer_articles_v1";
+    const STORAGE_KEY_RESPONSES = "cr_trainer_responses_v1";
+
+    let articles = JSON.parse(localStorage.getItem(STORAGE_KEY_ARTICLES)) || DEFAULT_ARTICLES;
+    let userResponses = JSON.parse(localStorage.getItem(STORAGE_KEY_RESPONSES)) || {};
+
+    let currentArticleIndex = 0;
+    let viewMode = "article"; // "article" | "summary" | "split"
+    let summaryType = "good"; // "good" | "flawed"
+
+    // ==========================================
+    // 3. DOM要素の取得
+    // ==========================================
+    const articleTabs = document.getElementById("articleTabs");
+    const progressText = document.getElementById("progressText");
+
+    const modeArticleBtn = document.getElementById("modeArticleBtn");
+    const modeSummaryBtn = document.getElementById("modeSummaryBtn");
+    const modeSplitBtn = document.getElementById("modeSplitBtn");
+    const quickAlternateBtn = document.getElementById("quickAlternateBtn");
+    const bottomToggleBtn = document.getElementById("bottomToggleBtn");
+
+    const articleContainer = document.getElementById("articleContainer");
+    const summaryContainer = document.getElementById("summaryContainer");
+
+    const articleUrl = document.getElementById("articleUrl");
+    const articleDate = document.getElementById("articleDate");
+    const articleTag = document.getElementById("articleTag");
+    const articleTitle = document.getElementById("articleTitle");
+    const articleBody = document.getElementById("articleBody");
+    const articleCharCount = document.getElementById("articleCharCount");
+
+    const goodSummaryTab = document.getElementById("goodSummaryTab");
+    const flawedSummaryTab = document.getElementById("flawedSummaryTab");
+    const summaryCard = document.getElementById("summaryCard");
+    const summaryBadge = document.getElementById("summaryBadge");
+    const summaryBody = document.getElementById("summaryBody");
+    const summaryCharCount = document.getElementById("summaryCharCount");
+    const flawedHintBox = document.getElementById("flawedHintBox");
+    const flawedHintText = document.getElementById("flawedHintText");
+
+    // ワークスペース入力要素
+    const checkSelection = document.getElementById("checkSelection");
+    const checkGeneralization = document.getElementById("checkGeneralization");
+    const checkConstruction = document.getElementById("checkConstruction");
+    const inputFactorA = document.getElementById("inputFactorA");
+    const inputResultB = document.getElementById("inputResultB");
+    const inputHiddenC = document.getElementById("inputHiddenC");
+    const inputRisk = document.getElementById("inputRisk");
+    const inputAnalogy = document.getElementById("inputAnalogy");
+    const inputVerification = document.getElementById("inputVerification");
+
+    // ダイアグラム出力要素
+    const diagA = document.getElementById("diagA");
+    const diagB = document.getElementById("diagB");
+    const diagC = document.getElementById("diagC");
+    const diagRisk = document.getElementById("diagRisk");
+
+    // 模範解答・完了ボタン
+    const toggleModelAnswerBtn = document.getElementById("toggleModelAnswerBtn");
+    const modelAnswerPanel = document.getElementById("modelAnswerPanel");
+    const modelStructureText = document.getElementById("modelStructureText");
+    const modelAnalogyText = document.getElementById("modelAnalogyText");
+    const modelVerifyText = document.getElementById("modelVerifyText");
+    const markCompleteBtn = document.getElementById("markCompleteBtn");
+
+    // モーダル・出力・トースト
+    const addCorpusModal = document.getElementById("addCorpusModal");
+    const openAddModalBtn = document.getElementById("openAddModalBtn");
+    const closeAddModalBtn = document.getElementById("closeAddModalBtn");
+    const cancelAddModalBtn = document.getElementById("cancelAddModalBtn");
+    const addCorpusForm = document.getElementById("addCorpusForm");
+    const exportBtn = document.getElementById("exportBtn");
+    const toast = document.getElementById("toast");
+    const toastMessage = document.getElementById("toastMessage");
+
+    // ==========================================
+    // 4. UIレンダリング＆状態同期ロジック
+    // ==========================================
+    function showToast(msg) {
+      toastMessage.textContent = msg;
+      toast.classList.remove("translate-y-16", "opacity-0");
+      setTimeout(() => {
+        toast.classList.add("translate-y-16", "opacity-0");
+      }, 2600);
+    }
+
+    function updateProgress() {
+      const completedCount = articles.filter(a => userResponses[a.id]?.completed).length;
+      progressText.textContent = `${completedCount} / ${articles.length} 記事`;
+    }
+
+    function renderTabs() {
+      articleTabs.innerHTML = "";
+      articles.forEach((art, idx) => {
+        const isSelected = idx === currentArticleIndex;
+        const isCompleted = userResponses[art.id]?.completed;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 border ${
+          isSelected
+            ? "bg-brand-600 text-white border-brand-600 shadow-xs"
+            : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+        }`;
+        btn.innerHTML = `
+          <span>記事 ${idx + 1}</span>
+          ${isCompleted ? `<span class="${isSelected ? 'text-emerald-200' : 'text-emerald-600'}">✓</span>` : ""}
+        `;
+        btn.addEventListener("click", () => {
+          currentArticleIndex = idx;
+          loadArticle(idx);
+        });
+        articleTabs.appendChild(btn);
+      });
+      updateProgress();
+    }
+
+    function renderViewMode() {
+      // タブボタンスタイル更新
+      const activeClasses = ["bg-white", "text-brand-700", "shadow-sm"];
+      const inactiveClasses = ["text-slate-600", "hover:text-slate-900"];
+
+      [modeArticleBtn, modeSummaryBtn, modeSplitBtn].forEach(btn => {
+        btn.classList.remove(...activeClasses);
+        btn.classList.add(...inactiveClasses);
+      });
+
+      if (viewMode === "article") {
+        modeArticleBtn.classList.add(...activeClasses);
+        modeArticleBtn.classList.remove(...inactiveClasses);
+        articleContainer.classList.remove("hidden");
+        summaryContainer.classList.add("hidden");
+        bottomToggleBtn.textContent = "要約へ切り替え →";
+      } else if (viewMode === "summary") {
+        modeSummaryBtn.classList.add(...activeClasses);
+        modeSummaryBtn.classList.remove(...inactiveClasses);
+        articleContainer.classList.add("hidden");
+        summaryContainer.classList.remove("hidden");
+        bottomToggleBtn.textContent = "← 原文（記事）へ戻る";
+      } else if (viewMode === "split") {
+        modeSplitBtn.classList.add(...activeClasses);
+        modeSplitBtn.classList.remove(...inactiveClasses);
+        articleContainer.classList.remove("hidden");
+        summaryContainer.classList.remove("hidden");
+        bottomToggleBtn.textContent = "原文のみ表示へ";
+      }
+    }
+
+    function renderSummaryContent(art) {
+      if (summaryType === "good") {
+        goodSummaryTab.className = "px-2.5 py-1 rounded text-xs font-bold bg-emerald-600 text-white shadow-sm transition";
+        flawedSummaryTab.className = "px-2.5 py-1 rounded text-xs font-bold text-slate-600 hover:text-slate-900 transition";
+
+        summaryCard.className = "p-5 rounded-xl border-2 border-emerald-200 bg-emerald-50/50 text-slate-800 space-y-3";
+        summaryBadge.className = "text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+        summaryBadge.textContent = "✓ 模範要約（適切な選択・一般化・構成）";
+        summaryBody.textContent = art.goodSummary;
+        summaryCharCount.textContent = `${art.goodSummary.length}文字`;
+        flawedHintBox.classList.add("hidden");
+      } else {
+        flawedSummaryTab.className = "px-2.5 py-1 rounded text-xs font-bold bg-amber-600 text-white shadow-sm transition";
+        goodSummaryTab.className = "px-2.5 py-1 rounded text-xs font-bold text-slate-600 hover:text-slate-900 transition";
+
+        summaryCard.className = "p-5 rounded-xl border-2 border-amber-300 bg-amber-50/60 text-slate-800 space-y-3";
+        summaryBadge.className = "text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900";
+        summaryBadge.textContent = "⚠ 欠陥要約（バイアス・論理飛躍あり）";
+        const flawedText = art.flawedSummary || "このカスタム記事には欠陥要約が設定されていません。";
+        summaryBody.textContent = flawedText;
+        summaryCharCount.textContent = `${flawedText.length}文字`;
+
+        if (art.flawedHint) {
+          flawedHintText.textContent = art.flawedHint;
+          flawedHintBox.classList.remove("hidden");
+        } else {
+          flawedHintBox.classList.add("hidden");
+        }
+      }
+    }
+
+    function updateDiagramPreview() {
+      diagA.textContent = inputFactorA.value.trim() || "（未入力）";
+      diagB.textContent = inputResultB.value.trim() || "（未入力）";
+      diagC.textContent = inputHiddenC.value.trim() || "（未入力）";
+      diagRisk.textContent = inputRisk.value.trim() || "（未入力）";
+    }
+
+    function saveCurrentResponse() {
+      const art = articles[currentArticleIndex];
+      const existing = userResponses[art.id] || {};
+      userResponses[art.id] = {
+        ...existing,
+        articleTitle: art.title,
+        checkSelection: checkSelection.checked,
+        checkGeneralization: checkGeneralization.checked,
+        checkConstruction: checkConstruction.checked,
+        factorA: inputFactorA.value,
+        resultB: inputResultB.value,
+        hiddenC: inputHiddenC.value,
+        risk: inputRisk.value,
+        analogy: inputAnalogy.value,
+        verification: inputVerification.value,
+        updatedAt: new Date().toISOString()
+      };
+      localStorage.setItem(STORAGE_KEY_RESPONSES, JSON.stringify(userResponses));
+    }
+
+    function loadArticle(index) {
+      const art = articles[index];
+      if (!art) return;
+
+      // メタデータ＆本文セット
+      articleUrl.textContent = art.url;
+      articleDate.textContent = art.date;
+      articleTag.textContent = art.tag || "トピックニュース";
+      articleTitle.textContent = art.title;
+
+      articleBody.innerHTML = "";
+      let totalChars = 0;
+      art.body.forEach(para => {
+        const p = document.createElement("p");
+        p.textContent = para;
+        articleBody.appendChild(p);
+        totalChars += para.length;
+      });
+      articleCharCount.textContent = `${totalChars}文字`;
+
+      // 要約セット
+      renderSummaryContent(art);
+
+      // 模範解答セット
+      if (art.modelAnswer) {
+        modelStructureText.textContent = art.modelAnswer.structure;
+        modelAnalogyText.textContent = art.modelAnswer.analogy;
+        modelVerifyText.textContent = art.modelAnswer.verify;
+        toggleModelAnswerBtn.classList.remove("hidden");
+      } else {
+        toggleModelAnswerBtn.classList.add("hidden");
+      }
+      modelAnswerPanel.classList.add("hidden");
+      toggleModelAnswerBtn.textContent = "模範構造・解答例を確認する";
+
+      // 保存済みユーザー回答の復元
+      const saved = userResponses[art.id] || {};
+      checkSelection.checked = !!saved.checkSelection;
+      checkGeneralization.checked = !!saved.checkGeneralization;
+      checkConstruction.checked = !!saved.checkConstruction;
+      inputFactorA.value = saved.factorA || "";
+      inputResultB.value = saved.resultB || "";
+      inputHiddenC.value = saved.hiddenC || "";
+      inputRisk.value = saved.risk || "";
+      inputAnalogy.value = saved.analogy || "";
+      inputVerification.value = saved.verification || "";
+
+      if (saved.completed) {
+        markCompleteBtn.textContent = "✓ 完了済み（クリックで解除）";
+        markCompleteBtn.className = "px-4 py-2 rounded-xl text-xs font-bold bg-slate-700 text-white hover:bg-slate-800 transition shadow-sm";
+      } else {
+        markCompleteBtn.textContent = "✓ この記事の訓練を完了にする";
+        markCompleteBtn.className = "px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm";
+      }
+
+      updateDiagramPreview();
+      renderTabs();
+      renderViewMode();
+    }
+
+    // ==========================================
+    // 5. イベントリスナー設定
+    // ==========================================
+    // 表示モード切替
+    modeArticleBtn.addEventListener("click", () => {
+      viewMode = "article";
+      renderViewMode();
+    });
+
+    modeSummaryBtn.addEventListener("click", () => {
+      viewMode = "summary";
+      renderViewMode();
+    });
+
+    modeSplitBtn.addEventListener("click", () => {
+      viewMode = "split";
+      renderViewMode();
+    });
+
+    // ワンクリック交互切替（文章 ⇔ 要約）
+    function toggleAlternate() {
+      if (viewMode === "article") {
+        viewMode = "summary";
+      } else {
+        viewMode = "article";
+      }
+      renderViewMode();
+    }
+    quickAlternateBtn.addEventListener("click", toggleAlternate);
+    bottomToggleBtn.addEventListener("click", toggleAlternate);
+
+    // 模範要約 vs 欠陥要約タブ
+    goodSummaryTab.addEventListener("click", () => {
+      summaryType = "good";
+      renderSummaryContent(articles[currentArticleIndex]);
+    });
+
+    flawedSummaryTab.addEventListener("click", () => {
+      summaryType = "flawed";
+      renderSummaryContent(articles[currentArticleIndex]);
+    });
+
+    // 入力変更時のリアルタイム保存と図解更新
+    [checkSelection, checkGeneralization, checkConstruction].forEach(el => {
+      el.addEventListener("change", saveCurrentResponse);
+    });
+
+    [inputFactorA, inputResultB, inputHiddenC, inputRisk, inputAnalogy, inputVerification].forEach(el => {
+      el.addEventListener("input", () => {
+        updateDiagramPreview();
+        saveCurrentResponse();
+      });
+    });
+
+    // 模範解答の開閉
+    toggleModelAnswerBtn.addEventListener("click", () => {
+      const isHidden = modelAnswerPanel.classList.contains("hidden");
+      if (isHidden) {
+        modelAnswerPanel.classList.remove("hidden");
+        toggleModelAnswerBtn.textContent = "模範構造・解答例を閉じる";
+      } else {
+        modelAnswerPanel.classList.add("hidden");
+        toggleModelAnswerBtn.textContent = "模範構造・解答例を確認する";
+      }
+    });
+
+    // 完了ステータス切替
+    markCompleteBtn.addEventListener("click", () => {
+      const art = articles[currentArticleIndex];
+      saveCurrentResponse();
+      const currentStatus = !!userResponses[art.id]?.completed;
+      userResponses[art.id].completed = !currentStatus;
+      localStorage.setItem(STORAGE_KEY_RESPONSES, JSON.stringify(userResponses));
+      loadArticle(currentArticleIndex);
+      showToast(!currentStatus ? "この記事の訓練を完了として記録しました！" : "完了ステータスを解除しました");
+    });
+
+    // コーパス追加モーダル制御
+    openAddModalBtn.addEventListener("click", () => {
+      addCorpusModal.classList.remove("hidden");
+    });
+
+    [closeAddModalBtn, cancelAddModalBtn].forEach(btn => {
+      btn.addEventListener("click", () => {
+        addCorpusModal.classList.add("hidden");
+      });
+    });
+
+    addCorpusForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const raw = document.getElementById("rawCorpusInput").value.trim();
+      const goodSum = document.getElementById("newGoodSummary").value.trim();
+      const flawedSum = document.getElementById("newFlawedSummary").value.trim();
+
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length < 4) {
+        showToast("エラー：URL・日時・タイトル・本文の4行以上を入力してください");
+        return;
+      }
+
+      const newArticle = {
+        id: "custom-" + Date.now(),
+        url: lines[0],
+        date: lines[1],
+        tag: "追加コーパス",
+        title: lines[2],
+        body: lines.slice(3),
+        goodSummary: goodSum,
+        flawedSummary: flawedSum || "",
+        flawedHint: flawedSum ? "原文の前提条件やデータ範囲が要約で歪められていないか比較しましょう。" : ""
+      };
+
+      articles.push(newArticle);
+      localStorage.setItem(STORAGE_KEY_ARTICLES, JSON.stringify(articles));
+      currentArticleIndex = articles.length - 1;
+      addCorpusForm.reset();
+      addCorpusModal.classList.add("hidden");
+      loadArticle(currentArticleIndex);
+      showToast("新しいトピックニュース教材を追加しました");
+    });
+
+    // 学習記録（JSON）エクスポート
+    exportBtn.addEventListener("click", () => {
+      saveCurrentResponse();
+      const exportData = {
+        exportedAt: new Date().toISOString(),
+        totalArticles: articles.length,
+        responses: userResponses
+      };
+      const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `critical_reading_log_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("学習ログ（JSON）をダウンロードしました");
+    });
+
+    // 初期ロード
+    loadArticle(0);
+  </script>
+</body>
+</html>
